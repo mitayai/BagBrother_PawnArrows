@@ -1,9 +1,10 @@
 -- PawnLevelGate: Pawn's tooltips stop calling an item an upgrade while you are below its required level.
 -- SPDX-License-Identifier: GPL-3.0-only
 --
--- Pawn already skips such items for the green arrow on bag icons, but not for the "+% upgrade"
--- text on tooltips. This addon changes only what the tooltip code sees, by wrapping two of Pawn's
--- global functions while it builds a tooltip. Pawn's own files are not edited, so Pawn can update.
+-- Two places ignore the level: the "+% upgrade" text on tooltips, and the green arrow that bag addons
+-- such as Bagnon (through BagBrother) draw on bag icons. Pawn's own bag windows already check it.
+-- This addon changes what those two see, by wrapping three of Pawn's global functions.
+-- Pawn's own files are not edited, so Pawn can update.
 
 local ADDON = "PawnLevelGate"
 local PREFIX = "|cff33ccff" .. ADDON .. "|r: "
@@ -28,8 +29,10 @@ end
 
 local originalUpdateTooltip = _G.PawnUpdateTooltip
 local originalIsUpgrade = _G.PawnIsItemAnUpgrade
+local originalArrow = _G.PawnShouldItemLinkHaveUpgradeArrow
 
-if type(originalUpdateTooltip) ~= "function" or type(originalIsUpgrade) ~= "function" then
+if type(originalUpdateTooltip) ~= "function" or type(originalIsUpgrade) ~= "function"
+        or type(originalArrow) ~= "function" then
     print(PREFIX .. "Pawn's functions were not found, so nothing was changed. Is Pawn up to date?")
     return
 end
@@ -48,6 +51,14 @@ _G.PawnIsItemAnUpgrade = function(Item, ...)
     return originalIsUpgrade(Item, ...)
 end
 
+-- Pawn's arrow function takes an optional second argument that skips items above your level.
+-- Its own bag code passes true; bag addons that leave it out get true here. An explicit false
+-- (Pawn's loot advisor) is kept.
+_G.PawnShouldItemLinkHaveUpgradeArrow = function(ItemLink, CheckLevel, ...)
+    if CheckLevel == nil and Settings().enabled then CheckLevel = true end
+    return originalArrow(ItemLink, CheckLevel, ...)
+end
+
 SLASH_PAWNLEVELGATE1 = "/plg"
 SlashCmdList["PAWNLEVELGATE"] = function(msg)
     local cfg = Settings()
@@ -58,5 +69,5 @@ SlashCmdList["PAWNLEVELGATE"] = function(msg)
         print(PREFIX .. "/plg [on | off]")
         return
     end
-    print(PREFIX .. (cfg.enabled and "on: tooltips hide upgrades for items above your level." or "off: Pawn behaves as usual."))
+    print(PREFIX .. (cfg.enabled and "on: tooltips and bag icons hide upgrades for items above your level." or "off: Pawn behaves as usual."))
 end

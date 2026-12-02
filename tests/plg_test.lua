@@ -6,6 +6,8 @@ C_Item = { GetItemInfo = function(link) return "n", link, 1, 1, minLevels[link] 
 print = print
 local seen = {}
 PawnIsItemAnUpgrade = function(Item) return { { PercentUpgrade = 191 } }, nil end
+local arrowCalls = {}
+PawnShouldItemLinkHaveUpgradeArrow = function(link, checkLevel) arrowCalls[#arrowCalls + 1] = checkLevel; return not (checkLevel and (minLevels[link] or 0) > level) end
 PawnUpdateTooltip = function(name) seen[#seen + 1] = PawnIsItemAnUpgrade({ Link = name }) and "upgrade" or "none" end
 SlashCmdList = {}
 dofile(arg[1])
@@ -17,3 +19,13 @@ level = 4; PawnUpdateTooltip("boots4"); check("tooltip after reaching level 4", 
 level = 1; PawnUpdateTooltip("unknown"); check("tooltip, item info not loaded yet", seen[#seen], "upgrade")
 SlashCmdList.PAWNLEVELGATE("off"); PawnUpdateTooltip("boots4"); check("switched off", seen[#seen], "upgrade")
 SlashCmdList.PAWNLEVELGATE("on"); PawnUpdateTooltip("boots4"); check("switched back on", seen[#seen], "none")
+-- bag icons: a bag addon that leaves out the level argument (BagBrother does) now gets the check
+level = 1
+check("bag arrow, no level argument, item needs 4", PawnShouldItemLinkHaveUpgradeArrow("boots4"), false)
+check("bag arrow, no level argument, item needs 1", PawnShouldItemLinkHaveUpgradeArrow("boots1"), true)
+check("bag arrow, explicit false is kept (loot advisor)", PawnShouldItemLinkHaveUpgradeArrow("boots4", false), true)
+check("bag arrow, explicit true", PawnShouldItemLinkHaveUpgradeArrow("boots4", true), false)
+level = 4; check("bag arrow after reaching level 4", PawnShouldItemLinkHaveUpgradeArrow("boots4"), true)
+level = 1; SlashCmdList.PAWNLEVELGATE("off")
+check("bag arrow, switched off", PawnShouldItemLinkHaveUpgradeArrow("boots4"), true)
+SlashCmdList.PAWNLEVELGATE("on")
