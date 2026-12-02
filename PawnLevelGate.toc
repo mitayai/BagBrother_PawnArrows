@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: PawnLevelGate
+## Notes: Pawn tooltips stop showing "upgrade" lines for items above your level. Companion to Pawn; nothing in Pawn is edited.
+## Dependencies: Pawn
+## SavedVariables: PawnLevelGateDB
+## Version: 1.0.0
+## Author: mitayai
+## License: GPL-3.0-only
+
+PawnLevelGate.lua
