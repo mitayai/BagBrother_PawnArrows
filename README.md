@@ -1,52 +1,72 @@
-# PawnLevelGate
+# BagBrother_PawnArrows
 
-A small companion addon for **World of Warcraft: Forever**. [Pawn](https://www.curseforge.com/wow/addons/pawn)
-puts a green "+% upgrade" line on item tooltips and a green arrow on bag icons. This addon hides
-both for items that need a higher level than you have, because you can't use them yet.
+An extension of **BagBrother's Pawn support**, for **World of Warcraft: Forever**. BagBrother is the
+library behind the Bagnon bag addon. Wherever [Pawn](https://www.curseforge.com/wow/addons/pawn)
+calls an item an upgrade, BagBrother puts a green arrow on its bag icon, even if you can't use the
+item yet. This addon colours that arrow by whether you can use the item:
 
-Pawn's own bag windows already skip such items, but two things don't, and Pawn has no option for
-either: the tooltip text, and the arrows that bag addons such as Bagnon (through its BagBrother
-library) draw, because they leave out Pawn's optional level argument.
+| Arrow | Meaning |
+|---|---|
+| **Green** | An upgrade you can use now |
+| **Red** | An upgrade, but it needs a higher level |
+| **Orange** | An upgrade, but you are missing something training could give you, such as a weapon or armour skill |
+| none | Another class or race can use it, but you never can |
+
+Pawn's own tooltips, including the "+% upgrade" lines, are left exactly as Pawn draws them.
 
 ## How it works
 
-- **Tooltips:** while Pawn builds a tooltip, its upgrade check answers "no upgrade" for an item whose
-  required level is above yours.
-- **Bag arrows:** when a bag addon asks Pawn about an item without saying whether to check the level,
-  the check is switched on. An explicit "false" (Pawn's loot advisor) is kept.
+BagBrother has one method that asks Pawn whether an item is an upgrade, and one that shows the arrow.
+This addon replaces the first, so Pawn answers without dropping items above your level, and adds a step
+after the second that recolours the arrow (the arrow picture is turned grey, then tinted).
 
-Nothing in Pawn is edited, so Pawn can update normally.
-Pawn's comparison window and its loot, quest and reforging advisors are left alone.
+The colour comes from the item's tooltip and its required level:
 
-If the item's details haven't loaded yet, nothing is hidden.
+- the required level is higher than yours: **red**
+- the tooltip shows a requirement line in red for your class or race: no arrow
+- the tooltip shows any other requirement line in red, such as a weapon type you have no skill in:
+  **orange**
+- otherwise: **green**
+
+Nothing in Pawn or BagBrother is edited, so both can update. If either one changes the code this
+relies on, the addon says so in chat and changes nothing.
 
 ## Requirements
 
-- Pawn (required)
+- Bagnon with BagBrother, or any addon that uses BagBrother's item buttons
+- Pawn
 
 ## Commands
 
 | Command | Effect |
 |---|---|
-| `/plg` | Show whether it is on |
-| `/plg on` / `/plg off` | Turn it on or off (on by default) |
+| `/bbpa` | Show whether it is on |
+| `/bbpa on` / `/bbpa off` | Turn it on or off (on by default). Close and reopen your bags afterwards |
+| `/bbpa check <item link>` | Print the colour an item gets and the red tooltip lines behind it. Shift-click the item to paste its link |
 
 ## Installation
 
 Copy this folder into `World of Warcraft/_forever_/Interface/AddOns/`, keeping the folder name
-`PawnLevelGate`.
+`BagBrother_PawnArrows`.
 
 ## Tested
 
-Tested with Pawn 2.14.11 and Bagnon 12.1.13 (BagBrother).
+Tested with Pawn 2.14.11 and BagBrother 12.1.13 (Bagnon 12.1.13).
 
-- **In the game (2026-12-02):** the tooltip upgrade line disappeared for boots that need level 10
-  when comparing on a level 2 character.
-- **Outside the game:** a stand-in for Pawn's three functions, run under Lua 5.1, checking items
-  above and at your level, the comparison case, items not yet loaded, `/plg off`, bag arrows with
-  and without the level argument, and an error inside Pawn.
+- **Outside the game:** stand-ins for BagBrother's item class (its two methods are copied from its
+  source), Pawn, the item API and a tooltip, run under Lua 5.1. They cover each colour, items
+  Pawn doesn't call upgrades, a throttled Pawn, item details not loaded yet, a button reused for a
+  different item, reaching the required level, and switching the addon off.
+- **In the game:** not yet checked. In particular, the real tooltip's red lines have not been read,
+  so the orange and "no arrow" rules are untested against real items. `/bbpa check` shows what the
+  addon sees.
 
-Not yet checked in the game: the bag arrows.
+## Limits
+
+- Only the bag arrow is coloured. Pawn's tooltip arrow stays green.
+- A level-up or new skill clears the addon's memory, but bags show the new colours only after they
+  refresh, for example when you close and reopen them.
+- Orange is a guess: any other red requirement line counts, not only trainable skills.
 
 ## License
 
