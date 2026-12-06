@@ -33,7 +33,7 @@ relies on, the addon says so in chat and changes nothing.
 
 ## Requirements
 
-- Bagnon with BagBrother, or any addon that uses BagBrother's item buttons
+- Bagnon with BagBrother (Bagnon carries its own copy of BagBrother's item code, and both copies are patched), or any addon that uses BagBrother's item buttons
 - Pawn
 
 ## Commands
@@ -51,15 +51,16 @@ Copy this folder into `World of Warcraft/_forever_/Interface/AddOns/`, keeping t
 
 ## Tested
 
-Tested with Pawn 2.14.11 and BagBrother 12.1.13 (Bagnon 12.1.13).
+Tested with Pawn 2.14.11 and Bagnon 12.1.16 on WoW Forever (project 1.60.1).
 
 - **Outside the game:** stand-ins for BagBrother's item class (its two methods are copied from its
   source), Pawn, the item API and a tooltip, run under Lua 5.1. They cover each colour, items
   Pawn doesn't call upgrades, a throttled Pawn, item details not loaded yet, a button reused for a
   different item, reaching the required level, and switching the addon off.
-- **In the game:** not yet checked. In particular, the real tooltip's red lines have not been read,
-  so the orange and "no arrow" rules are untested against real items. `/bbpa check` shows what the
-  addon sees.
+- **In the game:** the addon loads, `/bbpa` reports it is on, and the upgrade arrows work on a
+  level 4 character's bag icons, including showing the arrow instead of Bagnon's junk coin. The red,
+  orange and "no arrow" cases have not been seen on real items yet, and the real tooltip's red lines
+  have not been read, so those rules are untested. `/bbpa check` shows what the addon sees.
 
 ## Limits
 
