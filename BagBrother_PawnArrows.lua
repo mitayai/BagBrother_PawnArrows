@@ -20,22 +20,34 @@ local function Settings()
     return BagBrotherPawnArrowsDB
 end
 
-local BagBrother = _G.BagBrother
-local Item = BagBrother and BagBrother.Item
-local missing = {}
-if not BagBrother then missing[#missing + 1] = "global BagBrother" end
-if not Item then missing[#missing + 1] = "BagBrother.Item" end
-if Item and type(Item.IsUpgrade) ~= "function" then missing[#missing + 1] = "Item.IsUpgrade" end
-if Item and type(Item.UpdateUpgradeIcon) ~= "function" then missing[#missing + 1] = "Item.UpdateUpgradeIcon" end
-if type(_G.PawnShouldItemLinkHaveUpgradeArrow) ~= "function" then missing[#missing + 1] = "PawnShouldItemLinkHaveUpgradeArrow" end
-if #missing > 0 then
+-- Bagnon includes BagBrother's bag code in its own copy (BagBrother\core\core.xml), so the item class
+-- that draws your bag icons lives under the global "Bagnon"; BagBrother has its own under "BagBrother".
+-- Every copy that exists gets patched.
+local candidates, missing = {}, {}
+for _, name in ipairs({ "Bagnon", "BagBrother" }) do
+    local addon = _G[name]
+    local Item = addon and addon.Item
+    if not addon then
+        missing[#missing + 1] = "global " .. name
+    elseif not Item then
+        missing[#missing + 1] = name .. ".Item"
+    elseif type(Item.IsUpgrade) ~= "function" or type(Item.UpdateUpgradeIcon) ~= "function" then
+        missing[#missing + 1] = name .. ".Item.IsUpgrade/UpdateUpgradeIcon"
+    else
+        candidates[#candidates + 1] = { name = name, Item = Item }
+    end
+end
+if type(_G.PawnShouldItemLinkHaveUpgradeArrow) ~= "function" then
+    missing = { "PawnShouldItemLinkHaveUpgradeArrow" }
+    candidates = {}
+end
+if #candidates == 0 then
     local why = table.concat(missing, ", ")
     print(PREFIX .. "not active, could not find: " .. why)
     SLASH_BAGBROTHERPAWNARROWS1 = "/bbpa"
     SlashCmdList["BAGBROTHERPAWNARROWS"] = function() print(PREFIX .. "not active, could not find: " .. why) end
     return
 end
-local originalIsUpgrade = Item.IsUpgrade
 
 ---------------------------------------------------------------------------
 -- Reading what stops you from using an item
@@ -131,34 +143,6 @@ end
 -- The two BagBrother hooks
 ---------------------------------------------------------------------------
 
--- Replaces BagBrother's question to Pawn. Returns what BagBrother expects: true to show the arrow,
--- false to hide it, nil to ask again soon.
-function Item:IsUpgrade()
-    if not Settings().enabled then
-        self.pawnArrowState = nil
-        return originalIsUpgrade(self)
-    end
-    local link = self.info and self.info.hyperlink
-    if not link or not (C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded)("Pawn") then
-        self.pawnArrowState = nil
-        return false
-    end
-    -- false: do not let Pawn drop items above your level, this addon colours them instead
-    local isUpgrade = PawnShouldItemLinkHaveUpgradeArrow(link, false)
-    if not isUpgrade then
-        self.pawnArrowState = nil
-        return isUpgrade
-    end
-    local state = Classify(link)
-    if state == nil then return nil end
-    if state == "none" then
-        self.pawnArrowState = nil
-        return false
-    end
-    self.pawnArrowState = state
-    return true
-end
-
 -- An upgrade arrow outranks the junk (coin) icon: when the arrow shows, the junk icon is hidden so the
 -- upgrade is not missed. Runs after both BagBrother updates, because either may show its icon last.
 local function ArrowOverJunk(self)
@@ -166,16 +150,54 @@ local function ArrowOverJunk(self)
     if arrow and junk and Settings().enabled and arrow:IsShown() and junk:IsShown() then junk:Hide() end
 end
 
--- runs after BagBrother has shown or hidden the arrow
-hooksecurefunc(Item, "UpdateUpgradeIcon", function(self)
-    local icon = self.UpgradeIcon
-    if icon then Colour(icon, Settings().enabled and self.pawnArrowState or nil) end
-    ArrowOverJunk(self)
-end)
+local patched = {}
+local function Patch(Item)
+    if patched[Item] then return end
+    patched[Item] = true
+    local originalIsUpgrade = Item.IsUpgrade
 
-if type(Item.UpdateBorder) == "function" then
-    hooksecurefunc(Item, "UpdateBorder", ArrowOverJunk)
+    -- Replaces BagBrother's question to Pawn. Returns what BagBrother expects: true to show the arrow,
+    -- false to hide it, nil to ask again soon.
+    function Item:IsUpgrade()
+        if not Settings().enabled then
+            self.pawnArrowState = nil
+            return originalIsUpgrade(self)
+        end
+        local link = self.info and self.info.hyperlink
+        if not link or not (C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded)("Pawn") then
+            self.pawnArrowState = nil
+            return false
+        end
+        -- false: do not let Pawn drop items above your level, this addon colours them instead
+        local isUpgrade = PawnShouldItemLinkHaveUpgradeArrow(link, false)
+        if not isUpgrade then
+            self.pawnArrowState = nil
+            return isUpgrade
+        end
+        local state = Classify(link)
+        if state == nil then return nil end
+        if state == "none" then
+            self.pawnArrowState = nil
+            return false
+        end
+        self.pawnArrowState = state
+        return true
+    end
+
+    -- runs after BagBrother has shown or hidden the arrow
+    hooksecurefunc(Item, "UpdateUpgradeIcon", function(self)
+        local icon = self.UpgradeIcon
+        if icon then Colour(icon, Settings().enabled and self.pawnArrowState or nil) end
+        ArrowOverJunk(self)
+    end)
+
+    if type(Item.UpdateBorder) == "function" then
+        hooksecurefunc(Item, "UpdateBorder", ArrowOverJunk)
+    end
+
 end
+
+for _, c in ipairs(candidates) do Patch(c.Item) end
 
 -- a new level or skill can change the answer
 local events = CreateFrame("Frame")

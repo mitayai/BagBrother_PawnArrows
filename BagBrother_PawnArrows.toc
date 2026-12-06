@@ -1,7 +1,8 @@
 ## Interface: 16001
 ## Title: BagBrother_PawnArrows
 ## Notes: Colours the Pawn upgrade arrow on Bagnon and BagBrother bag icons: green when you can use the item, red when it needs a higher level, orange when training could unlock it. Pawn's own tooltips are untouched.
-## Dependencies: BagBrother, Pawn
+## Dependencies: Pawn
+## OptionalDeps: Bagnon, BagBrother
 ## SavedVariables: BagBrotherPawnArrowsDB
 ## Version: 2.0.0
 ## Author: mitayai
