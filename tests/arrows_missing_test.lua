@@ -8,7 +8,7 @@ BagBrother = { Item = { IsUpgrade = original, UpdateUpgradeIcon = function() end
 PawnShouldItemLinkHaveUpgradeArrow = nil
 hooksecurefunc = function() error("must not hook") end
 dofile(arg[1])
-local ok = BagBrother.Item.IsUpgrade == original and out[1] and out[1]:find("nothing was changed")
+local ok = BagBrother.Item.IsUpgrade == original and out[1] and out[1]:find("not active")
 io.write((ok and "ok   " or "FAIL ") .. "Pawn missing: nothing replaced, user told\n")
 BagBrother, PawnShouldItemLinkHaveUpgradeArrow = nil, function() end
 out = {}; dofile(arg[1])

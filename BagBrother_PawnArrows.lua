@@ -22,9 +22,17 @@ end
 
 local BagBrother = _G.BagBrother
 local Item = BagBrother and BagBrother.Item
-if not (Item and type(Item.IsUpgrade) == "function" and type(Item.UpdateUpgradeIcon) == "function"
-        and type(_G.PawnShouldItemLinkHaveUpgradeArrow) == "function") then
-    print(PREFIX .. "BagBrother's or Pawn's upgrade code was not found, so nothing was changed. Are both up to date?")
+local missing = {}
+if not BagBrother then missing[#missing + 1] = "global BagBrother" end
+if not Item then missing[#missing + 1] = "BagBrother.Item" end
+if Item and type(Item.IsUpgrade) ~= "function" then missing[#missing + 1] = "Item.IsUpgrade" end
+if Item and type(Item.UpdateUpgradeIcon) ~= "function" then missing[#missing + 1] = "Item.UpdateUpgradeIcon" end
+if type(_G.PawnShouldItemLinkHaveUpgradeArrow) ~= "function" then missing[#missing + 1] = "PawnShouldItemLinkHaveUpgradeArrow" end
+if #missing > 0 then
+    local why = table.concat(missing, ", ")
+    print(PREFIX .. "not active, could not find: " .. why)
+    SLASH_BAGBROTHERPAWNARROWS1 = "/bbpa"
+    SlashCmdList["BAGBROTHERPAWNARROWS"] = function() print(PREFIX .. "not active, could not find: " .. why) end
     return
 end
 local originalIsUpgrade = Item.IsUpgrade
@@ -151,11 +159,23 @@ function Item:IsUpgrade()
     return true
 end
 
+-- An upgrade arrow outranks the junk (coin) icon: when the arrow shows, the junk icon is hidden so the
+-- upgrade is not missed. Runs after both BagBrother updates, because either may show its icon last.
+local function ArrowOverJunk(self)
+    local arrow, junk = self.UpgradeIcon, self.JunkIcon
+    if arrow and junk and Settings().enabled and arrow:IsShown() and junk:IsShown() then junk:Hide() end
+end
+
 -- runs after BagBrother has shown or hidden the arrow
 hooksecurefunc(Item, "UpdateUpgradeIcon", function(self)
     local icon = self.UpgradeIcon
     if icon then Colour(icon, Settings().enabled and self.pawnArrowState or nil) end
+    ArrowOverJunk(self)
 end)
+
+if type(Item.UpdateBorder) == "function" then
+    hooksecurefunc(Item, "UpdateBorder", ArrowOverJunk)
+end
 
 -- a new level or skill can change the answer
 local events = CreateFrame("Frame")
